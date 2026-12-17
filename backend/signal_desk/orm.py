@@ -110,3 +110,19 @@ class DispositionHistory(Base):
     __table_args__ = (CheckConstraint("case_count >= 1", name="case_count_positive"),)
 
 
+# ---------------------------------------------------------------- alerts
+class AlertRow(Base):
+    __tablename__ = "alerts"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    source: Mapped[str] = mapped_column(String(64))
+    rule: Mapped[str] = mapped_column(String(255), index=True)
+    vendor_severity: Mapped[Severity] = mapped_column(SeverityCol())
+    occurred_at: Mapped[datetime] = mapped_column(TS, index=True)
+    host: Mapped[str | None] = mapped_column(String(255), index=True)
+    username: Mapped[str | None] = mapped_column(String(255), index=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    ingested_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    indicators: Mapped[list["AlertIndicator"]] = relationship(
+        back_populates="alert", cascade="all, delete-orphan", order_by="AlertIndicator.position")
+
+
