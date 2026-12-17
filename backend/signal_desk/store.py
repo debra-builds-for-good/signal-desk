@@ -25,3 +25,16 @@ def load_alerts(path: str | Path | None = None) -> list[Alert]:
     return list_alerts()
 
 
+def _drop_none(d: dict) -> dict:
+    return {k: v for k, v in d.items() if v is not None}
+
+
+def get_asset(host: str) -> dict | None:
+    with session_scope() as s:
+        a = s.get(Asset, host)
+        if a is None:
+            return None
+        return _drop_none({"owner": a.owner, "department": a.department,
+                           "criticality": a.criticality.value, "os": a.os, "notes": a.notes})
+
+
