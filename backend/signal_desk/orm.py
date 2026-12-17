@@ -88,3 +88,11 @@ class ThreatIntel(Base):
     )
 
 
+class ThreatIntelTag(Base):
+    __tablename__ = "threat_intel_tags"
+    indicator: Mapped[str] = mapped_column(ForeignKey("threat_intel.indicator", ondelete="CASCADE"),
+                                           primary_key=True)
+    tag: Mapped[str] = mapped_column(String(64), primary_key=True)
+    intel: Mapped[ThreatIntel] = relationship(back_populates="tags")
+
+
