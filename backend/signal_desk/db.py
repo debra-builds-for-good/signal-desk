@@ -102,3 +102,10 @@ def init() -> None:
         log.info("Database already has data; not seeding")
 
 
+def drop_all() -> None:
+    from .orm import Base
+    Base.metadata.drop_all(get_engine())
+    with get_engine().begin() as conn:
+        conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
+
+
