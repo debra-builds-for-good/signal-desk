@@ -1,0 +1,43 @@
+"""Database engine, sessions and admin commands.
+
+    python -m signal_desk.db init      migrate to latest, seed reference data + alerts if empty
+    python -m signal_desk.db upgrade   run migrations only
+    python -m signal_desk.db seed      (re)load bundled reference data and alerts (upsert)
+    python -m signal_desk.db reset     drop everything, migrate, seed (asks first)
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from contextlib import contextmanager
+from functools import lru_cache
+from pathlib import Path
+from typing import Iterator
+
+from sqlalchemy import create_engine, event, inspect, select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from .config import BACKEND_DIR, database_url
+
+log = logging.getLogger("signal_desk.db")
+
+
+@lru_cache
+def get_engine() -> Engine:
+    url = database_url()
+    if url.startswith("sqlite"):
+        engine = create_engine(url, connect_args={"check_same_thread": False})
+
+        @event.listens_for(engine, "connect")
+        def _sqlite_pragmas(conn, _):
+            cur = conn.cursor()
+            cur.execute("PRAGMA foreign_keys=ON")      # SQLite ignores FKs unless asked
+            cur.execute("PRAGMA journal_mode=WAL")     # readers don't block the writer
+            cur.close()
+    else:
+        engine = create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=10)
+    return engine
+
+
