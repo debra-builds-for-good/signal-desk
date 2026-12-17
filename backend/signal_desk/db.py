@@ -87,3 +87,18 @@ def is_ready() -> bool:
     return inspect(get_engine()).has_table("alembic_version")
 
 
+def init() -> None:
+    from .models import Alert  # noqa: F401
+    from .orm import AlertRow, Asset
+    from .seed import seed
+
+    upgrade()
+    with session_scope() as s:
+        empty = s.scalar(select(Asset.hostname).limit(1)) is None and s.scalar(select(AlertRow.id).limit(1)) is None
+    if empty:
+        counts = seed()
+        log.info("Seeded bundled data: %s", ", ".join(f"{v} {k}" for k, v in counts.items()))
+    else:
+        log.info("Database already has data; not seeding")
+
+
