@@ -38,3 +38,12 @@ def get_asset(host: str) -> dict | None:
                            "criticality": a.criticality.value, "os": a.os, "notes": a.notes})
 
 
+def get_user(user: str) -> dict | None:
+    with session_scope() as s:
+        u = s.get(DirectoryUser, user)
+        if u is None:
+            return None
+        return _drop_none({"title": u.title, "privileged": u.privileged,
+                           "location": u.location, "notes": u.notes})
+
+
