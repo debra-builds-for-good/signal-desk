@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "FIN-LT-042": {"owner": "j.okafor", "department": "Finance", "criticality": "medium", "os": "Windows 11"},
+    "DC-01": {"owner": "IT Ops", "department": "Infrastructure", "criticality": "critical", "os": "Windows Server 2022"},
+    "SEC-SCAN-01": {"owner": "Security", "department": "Security", "criticality": "low", "os": "Ubuntu 24.04", "notes": "Authorised Nessus scanner; scheduled scans nightly 02:00 UTC"}
+  },
+  "users": {
+    "j.okafor": {"title": "Accounts Payable Analyst", "privileged": false, "location": "London, GB"},
+    "m.chen": {"title": "Regional Sales Director", "privileged": false, "location": "London, GB", "notes": "Travel calendar: Singapore 16-20 Nov; uses corporate VPN egress in London"},
+    "a.patel": {"title": "Procurement Lead", "privileged": false, "location": "Manchester, GB"},
+    "svc_nessus": {"title": "Service account", "privileged": true, "location": "n/a"},
+    "SYSTEM": {"title": "Local system", "privileged": true, "location": "n/a"}
+  },
+  "threat_intel": {
+    "cdn-update-sync.top": {"verdict": "malicious", "score": 92, "tags": ["c2", "newly-registered"], "first_seen": "2026-11-14"},
+    "185.220.101.47": {"verdict": "malicious", "score": 88, "tags": ["tor-exit", "c2"]},
+    "203.0.113.24": {"verdict": "benign", "score": 5, "tags": ["corporate-vpn"]},
+    "10.20.0.15": {"verdict": "internal", "score": 0, "tags": ["rfc1918"]},
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": {"verdict": "malicious", "score": 99, "tags": ["ransomware-loader"]},
+    "vendor-weekly.com": {"verdict": "benign", "score": 10, "tags": ["marketing", "allowlisted-sender"]}
+  },
+  "history": [
+    {"rule": "Port Scan Detected", "host": "SEC-SCAN-01", "disposition": "benign_true_positive", "count": 41, "note": "Authorised scanner"},
+    {"rule": "Impossible Travel", "user": "m.chen", "disposition": "benign_true_positive", "count": 3, "note": "Travelling; VPN egress"},
+    {"rule": "User Reported Phish", "domain": "vendor-weekly.com", "disposition": "false_positive", "count": 12, "note": "Allowlisted newsletter"}
+  ]
+}
