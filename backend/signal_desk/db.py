@@ -54,3 +54,17 @@ def reset_engine() -> None:
     _factory.cache_clear()
 
 
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    """A transaction: commits on success, rolls back on error."""
+    s = _factory()()
+    try:
+        yield s
+        s.commit()
+    except Exception:
+        s.rollback()
+        raise
+    finally:
+        s.close()
+
+
