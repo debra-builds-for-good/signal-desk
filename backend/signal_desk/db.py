@@ -82,3 +82,8 @@ def upgrade() -> None:
     command.upgrade(_alembic_config(), "head")
 
 
+def is_ready() -> bool:
+    """True when migrations have been applied."""
+    return inspect(get_engine()).has_table("alembic_version")
+
+
