@@ -173,3 +173,13 @@ class AlertGroupRow(Base):
     __table_args__ = (UniqueConstraint("run_id", "group_key", name="uq_alert_groups_run_key"),)
 
 
+class GroupMember(Base):
+    __tablename__ = "group_members"
+    group_id: Mapped[int] = mapped_column(ForeignKey("alert_groups.id", ondelete="CASCADE"), primary_key=True)
+    alert_id: Mapped[str] = mapped_column(ForeignKey("alerts.id", ondelete="RESTRICT"), primary_key=True, index=True)
+    is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    group: Mapped[AlertGroupRow] = relationship(back_populates="members")
+    alert: Mapped[AlertRow] = relationship()
+
+
