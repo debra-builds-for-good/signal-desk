@@ -1,0 +1,27 @@
+"""Read-only lookups the agent's tools use, backed by the reference tables.
+
+In production, keep these tables in sync from your CMDB, IdP, threat-intel
+platform and SOAR (or swap a function for a live API call). Return shapes
+must stay the same: the agent and offline triage depend on them.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import selectinload
+
+from .db import session_scope
+from .models import Alert
+from .orm import Asset, DirectoryUser, DispositionHistory, ThreatIntel
+
+
+def load_alerts(path: str | Path | None = None) -> list[Alert]:
+    """Alerts from a JSON file if given, otherwise from the database."""
+    if path:
+        import json
+        return [Alert(**a) for a in json.loads(Path(path).read_text())]
+    from .repository import list_alerts
+    return list_alerts()
+
+
