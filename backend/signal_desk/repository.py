@@ -49,3 +49,24 @@ def _alert_to_model(r: AlertRow) -> Alert:
     )
 
 
+def upsert_alerts(alerts: list[Alert]) -> int:
+    with session_scope() as s:
+        for a in alerts:
+            row = s.get(AlertRow, a.id) or AlertRow(id=a.id)
+            row.source, row.rule, row.vendor_severity = a.source, a.rule, a.vendor_severity
+            row.occurred_at, row.host, row.username = _parse_ts(a.timestamp), a.host, a.user
+            row.description = a.description
+            # Update indicator rows in place by key (delete+insert of the same key would collide).
+            existing = {i.key: i for i in row.indicators}
+            keep = []
+            for n, (k, v) in enumerate(a.indicators.items()):
+                ind = existing.get(k) or AlertIndicator(key=k)
+                ind.value = v if isinstance(v, str) else json.dumps(v)
+                ind.is_json, ind.position = not isinstance(v, str), n
+                keep.append(ind)
+            row.indicators = keep
+            s.add(row)
+            s.flush()
+    return len(alerts)
+
+
