@@ -22,3 +22,15 @@ class Disposition(str, Enum):
     false_positive = "false_positive"           # detection misfired
 
 
+class Alert(BaseModel):
+    id: str
+    source: str
+    rule: str
+    vendor_severity: Severity
+    timestamp: str
+    host: Optional[str] = None
+    user: Optional[str] = None
+    indicators: dict[str, Any] = Field(default_factory=dict)
+    description: str = ""
+
+
