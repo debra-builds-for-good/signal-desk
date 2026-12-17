@@ -143,3 +143,19 @@ class AlertIndicator(Base):
     )
 
 
+# ---------------------------------------------------------------- triage results
+class TriageRunRow(Base):
+    __tablename__ = "triage_runs"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16))
+    model: Mapped[str | None] = mapped_column(String(64))
+    started_at: Mapped[datetime] = mapped_column(TS, default=utcnow, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(TS)
+    alert_count: Mapped[int] = mapped_column(Integer, default=0)
+    groups: Mapped[list["AlertGroupRow"]] = relationship(
+        back_populates="run", cascade="all, delete-orphan", order_by="AlertGroupRow.group_key")
+    tool_calls: Mapped[list["ToolCallRow"]] = relationship(
+        back_populates="run", cascade="all, delete-orphan", order_by="ToolCallRow.id")
+    __table_args__ = (CheckConstraint("mode IN ('claude','offline')", name="mode"),)
+
+
