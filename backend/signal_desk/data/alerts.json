@@ -1,0 +1,79 @@
+[
+  {
+    "id": "ALR-1001",
+    "source": "EDR",
+    "rule": "Suspicious PowerShell EncodedCommand",
+    "vendor_severity": "high",
+    "timestamp": "2026-11-17T09:12:04Z",
+    "host": "FIN-LT-042",
+    "user": "j.okafor",
+    "indicators": {"process": "powershell.exe", "cmdline": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBi...", "parent": "winword.exe", "domain": "cdn-update-sync.top"},
+    "description": "PowerShell spawned by WINWORD.EXE with an encoded command and outbound connection."
+  },
+  {
+    "id": "ALR-1002",
+    "source": "EDR",
+    "rule": "Suspicious PowerShell EncodedCommand",
+    "vendor_severity": "high",
+    "timestamp": "2026-11-17T09:12:41Z",
+    "host": "FIN-LT-042",
+    "user": "j.okafor",
+    "indicators": {"process": "powershell.exe", "cmdline": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBi...", "parent": "winword.exe", "domain": "cdn-update-sync.top"},
+    "description": "Repeat detection of the same encoded PowerShell on FIN-LT-042."
+  },
+  {
+    "id": "ALR-1003",
+    "source": "Proxy",
+    "rule": "Connection to Newly Registered Domain",
+    "vendor_severity": "medium",
+    "timestamp": "2026-11-17T09:13:10Z",
+    "host": "FIN-LT-042",
+    "user": "j.okafor",
+    "indicators": {"domain": "cdn-update-sync.top", "ip": "185.220.101.47"},
+    "description": "HTTPS connection to a domain registered 3 days ago."
+  },
+  {
+    "id": "ALR-1004",
+    "source": "IdP",
+    "rule": "Impossible Travel",
+    "vendor_severity": "medium",
+    "timestamp": "2026-11-17T07:45:00Z",
+    "host": null,
+    "user": "m.chen",
+    "indicators": {"ip": "203.0.113.24", "geo_from": "London, GB", "geo_to": "Singapore, SG", "minutes_between": 38},
+    "description": "Sign-ins from London and Singapore 38 minutes apart."
+  },
+  {
+    "id": "ALR-1005",
+    "source": "Vuln Scanner",
+    "rule": "Port Scan Detected",
+    "vendor_severity": "low",
+    "timestamp": "2026-11-17T02:00:00Z",
+    "host": "SEC-SCAN-01",
+    "user": "svc_nessus",
+    "indicators": {"ip": "10.20.0.15"},
+    "description": "Host SEC-SCAN-01 scanned 1,024 ports across 10.20.0.0/16."
+  },
+  {
+    "id": "ALR-1006",
+    "source": "EDR",
+    "rule": "Known Malware Hash",
+    "vendor_severity": "critical",
+    "timestamp": "2026-11-17T10:02:33Z",
+    "host": "DC-01",
+    "user": "SYSTEM",
+    "indicators": {"hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "process": "svch0st.exe"},
+    "description": "File matching known malware hash executed on domain controller."
+  },
+  {
+    "id": "ALR-1007",
+    "source": "Email Gateway",
+    "rule": "User Reported Phish",
+    "vendor_severity": "low",
+    "timestamp": "2026-11-17T08:30:00Z",
+    "host": null,
+    "user": "a.patel",
+    "indicators": {"sender": "newsletter@vendor-weekly.com", "domain": "vendor-weekly.com"},
+    "description": "User reported a marketing newsletter as phishing."
+  }
+]
