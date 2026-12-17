@@ -218,3 +218,18 @@ class DecisionItem(Base):
     )
 
 
+class ReviewRow(Base):
+    """Append-only: every accept/override is kept. The latest one is current."""
+    __tablename__ = "reviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    decision_id: Mapped[int] = mapped_column(ForeignKey("triage_decisions.id", ondelete="CASCADE"), index=True)
+    action: Mapped[str] = mapped_column(String(16))
+    analyst: Mapped[str] = mapped_column(String(255))
+    disposition: Mapped[Disposition] = mapped_column(DispositionCol())
+    severity: Mapped[Severity] = mapped_column(SeverityCol())
+    note: Mapped[str] = mapped_column(Text, default="")
+    reviewed_at: Mapped[datetime] = mapped_column(TS, default=utcnow, index=True)
+    decision: Mapped[DecisionRow] = relationship(back_populates="reviews")
+    __table_args__ = (CheckConstraint("action IN ('accept','override')", name="action"),)
+
+
