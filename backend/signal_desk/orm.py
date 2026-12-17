@@ -50,3 +50,15 @@ DispositionCol = lambda: _enum(Disposition, "disposition")  # noqa: E731
 TS = DateTime(timezone=True)
 
 
+# ---------------------------------------------------------------- reference data
+class Asset(Base):
+    __tablename__ = "assets"
+    hostname: Mapped[str] = mapped_column(String(255), primary_key=True)
+    owner: Mapped[str | None] = mapped_column(String(255))
+    department: Mapped[str | None] = mapped_column(String(255))
+    criticality: Mapped[Severity] = mapped_column(SeverityCol(), default=Severity.medium)
+    os: Mapped[str | None] = mapped_column(String(255))
+    notes: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(TS, default=utcnow, onupdate=utcnow)
+
+
