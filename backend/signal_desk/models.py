@@ -15,3 +15,10 @@ class Severity(str, Enum):
     critical = "critical"
 
 
+class Disposition(str, Enum):
+    escalate = "escalate"                       # open an incident / page on-call
+    investigate = "investigate"                 # analyst needs to dig in
+    benign_true_positive = "benign_true_positive"  # real activity, expected/authorised
+    false_positive = "false_positive"           # detection misfired
+
+
