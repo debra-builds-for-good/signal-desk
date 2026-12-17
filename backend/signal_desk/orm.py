@@ -1,0 +1,37 @@
+"""Relational schema (SQLAlchemy 2.0 ORM).
+
+Three areas:
+  Reference data   assets, directory_users, threat_intel(+tags), disposition_history
+                   The context the agent's read-only tools look up. Replace or sync
+                   from CMDB / IdP / threat intel / SOAR in production.
+  Alerts           alerts, alert_indicators
+  Triage results   triage_runs -> alert_groups -> group_members
+                                -> triage_decisions -> decision_items, reviews
+                                -> tool_calls (audit log of every agent lookup)
+
+Changes to this file need a migration: `alembic revision --autogenerate -m "..."`.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from sqlalchemy import (JSON, Boolean, CheckConstraint, Date, DateTime, Enum, Float, ForeignKey,
+                        Index, Integer, MetaData, String, Text, UniqueConstraint)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from .models import Disposition, Severity
+
+# Stable constraint names so migrations work the same on SQLite and Postgres.
+NAMING = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING)
+
+
