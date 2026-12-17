@@ -126,3 +126,20 @@ class AlertRow(Base):
         back_populates="alert", cascade="all, delete-orphan", order_by="AlertIndicator.position")
 
 
+class AlertIndicator(Base):
+    """One key/value per row (domain, ip, hash, process, cmdline, ...), so you can
+    pivot: 'every alert that touched cdn-update-sync.top'."""
+    __tablename__ = "alert_indicators"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    alert_id: Mapped[str] = mapped_column(ForeignKey("alerts.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(64))
+    value: Mapped[str] = mapped_column(Text)
+    is_json: Mapped[bool] = mapped_column(Boolean, default=False)  # non-string values (numbers, lists) are JSON-encoded
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    alert: Mapped[AlertRow] = relationship(back_populates="indicators")
+    __table_args__ = (
+        UniqueConstraint("alert_id", "key", name="uq_alert_indicators_alert_key"),
+        Index("ix_alert_indicators_key_value", "key", "value"),
+    )
+
+
