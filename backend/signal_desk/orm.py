@@ -183,3 +183,24 @@ class GroupMember(Base):
     alert: Mapped[AlertRow] = relationship()
 
 
+class DecisionRow(Base):
+    __tablename__ = "triage_decisions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("alert_groups.id", ondelete="CASCADE"), unique=True)
+    severity: Mapped[Severity] = mapped_column(SeverityCol())
+    disposition: Mapped[Disposition] = mapped_column(DispositionCol(), index=True)
+    confidence: Mapped[float] = mapped_column(Float)
+    summary: Mapped[str] = mapped_column(Text)
+    needs_human_review: Mapped[bool] = mapped_column(Boolean, index=True)
+    triaged_by: Mapped[str] = mapped_column(String(128))
+    queue_position: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    group: Mapped[AlertGroupRow] = relationship(back_populates="decision")
+    items: Mapped[list["DecisionItem"]] = relationship(
+        back_populates="decision", cascade="all, delete-orphan",
+        order_by="(DecisionItem.kind, DecisionItem.position)")
+    reviews: Mapped[list["ReviewRow"]] = relationship(
+        back_populates="decision", cascade="all, delete-orphan", order_by="ReviewRow.id")
+    __table_args__ = (CheckConstraint("confidence >= 0 AND confidence <= 1", name="confidence_range"),)
+
+
