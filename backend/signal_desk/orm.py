@@ -204,3 +204,17 @@ class DecisionRow(Base):
     __table_args__ = (CheckConstraint("confidence >= 0 AND confidence <= 1", name="confidence_range"),)
 
 
+class DecisionItem(Base):
+    """Ordered text lines that belong to a decision."""
+    __tablename__ = "decision_items"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    decision_id: Mapped[int] = mapped_column(ForeignKey("triage_decisions.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    decision: Mapped[DecisionRow] = relationship(back_populates="items")
+    __table_args__ = (
+        CheckConstraint("kind IN ('rationale','evidence','action','guardrail')", name="kind"),
+    )
+
+
