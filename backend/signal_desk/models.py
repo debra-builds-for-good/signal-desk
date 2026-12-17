@@ -34,3 +34,12 @@ class Alert(BaseModel):
     description: str = ""
 
 
+class AlertGroup(BaseModel):
+    """A cluster of alerts the agent triages together."""
+    group_id: str
+    alert_ids: list[str]
+    duplicate_ids: list[str] = Field(default_factory=list)  # exact repeats folded in
+    reason: str
+    alerts: list[Alert]
+
+
