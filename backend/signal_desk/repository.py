@@ -70,3 +70,15 @@ def upsert_alerts(alerts: list[Alert]) -> int:
     return len(alerts)
 
 
+def list_alerts(ids: list[str] | None = None, limit: int = 500) -> list[Alert]:
+    with session_scope() as s:
+        q = select(AlertRow).options(selectinload(AlertRow.indicators)).order_by(AlertRow.occurred_at)
+        if ids is not None:
+            q = q.where(AlertRow.id.in_(ids))
+        rows = s.scalars(q.limit(limit)).all()
+        if ids is not None and len(rows) != len(set(ids)):
+            missing = sorted(set(ids) - {r.id for r in rows})
+            raise NotFound(f"unknown alert ids: {', '.join(missing)}")
+        return [_alert_to_model(r) for r in rows]
+
+
