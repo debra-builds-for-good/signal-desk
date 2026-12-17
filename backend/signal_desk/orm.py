@@ -35,3 +35,18 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
 
 
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _enum(cls, name: str):
+    # Stored as VARCHAR + CHECK constraint: portable, and easy to extend in a migration.
+    return Enum(cls, name=name, native_enum=False, create_constraint=True,
+                values_callable=lambda e: [m.value for m in e], length=32)
+
+
+SeverityCol = lambda: _enum(Severity, "severity")          # noqa: E731
+DispositionCol = lambda: _enum(Disposition, "disposition")  # noqa: E731
+TS = DateTime(timezone=True)
+
+
