@@ -159,3 +159,17 @@ class TriageRunRow(Base):
     __table_args__ = (CheckConstraint("mode IN ('claude','offline')", name="mode"),)
 
 
+class AlertGroupRow(Base):
+    __tablename__ = "alert_groups"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("triage_runs.id", ondelete="CASCADE"), index=True)
+    group_key: Mapped[str] = mapped_column(String(32))           # GRP-001, unique within a run
+    reason: Mapped[str] = mapped_column(Text)
+    run: Mapped[TriageRunRow] = relationship(back_populates="groups")
+    members: Mapped[list["GroupMember"]] = relationship(
+        back_populates="group", cascade="all, delete-orphan", order_by="GroupMember.position")
+    decision: Mapped["DecisionRow | None"] = relationship(
+        back_populates="group", cascade="all, delete-orphan", uselist=False)
+    __table_args__ = (UniqueConstraint("run_id", "group_key", name="uq_alert_groups_run_key"),)
+
+
