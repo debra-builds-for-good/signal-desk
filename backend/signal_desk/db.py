@@ -68,3 +68,17 @@ def session_scope() -> Iterator[Session]:
         s.close()
 
 
+def _alembic_config():
+    from alembic.config import Config
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.attributes["configure_logger"] = False   # keep the app's logging setup
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", database_url().replace("%", "%%"))
+    return cfg
+
+
+def upgrade() -> None:
+    from alembic import command
+    command.upgrade(_alembic_config(), "head")
+
+
