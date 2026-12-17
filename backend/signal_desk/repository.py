@@ -40,3 +40,12 @@ def _iso(dt: datetime | None) -> str:
     return dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+# ---------------------------------------------------------------- alerts
+def _alert_to_model(r: AlertRow) -> Alert:
+    return Alert(
+        id=r.id, source=r.source, rule=r.rule, vendor_severity=r.vendor_severity,
+        timestamp=_iso(r.occurred_at), host=r.host, user=r.username, description=r.description,
+        indicators={i.key: (json.loads(i.value) if i.is_json else i.value) for i in r.indicators},
+    )
+
+
