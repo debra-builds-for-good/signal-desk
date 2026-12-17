@@ -72,3 +72,19 @@ class DirectoryUser(Base):
     updated_at: Mapped[datetime] = mapped_column(TS, default=utcnow, onupdate=utcnow)
 
 
+class ThreatIntel(Base):
+    __tablename__ = "threat_intel"
+    indicator: Mapped[str] = mapped_column(String(512), primary_key=True)
+    verdict: Mapped[str] = mapped_column(String(32))
+    score: Mapped[int | None] = mapped_column(Integer)
+    first_seen: Mapped[date | None] = mapped_column(Date)
+    updated_at: Mapped[datetime] = mapped_column(TS, default=utcnow, onupdate=utcnow)
+    tags: Mapped[list["ThreatIntelTag"]] = relationship(
+        back_populates="intel", cascade="all, delete-orphan", order_by="ThreatIntelTag.tag")
+    __table_args__ = (
+        CheckConstraint("verdict IN ('malicious','suspicious','benign','internal','allowlisted','unknown')",
+                        name="verdict"),
+        CheckConstraint("score IS NULL OR (score >= 0 AND score <= 100)", name="score_range"),
+    )
+
+
