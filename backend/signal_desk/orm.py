@@ -233,3 +233,15 @@ class ReviewRow(Base):
     __table_args__ = (CheckConstraint("action IN ('accept','override')", name="action"),)
 
 
+class ToolCallRow(Base):
+    """Audit log: every lookup the agent made, with its input and result."""
+    __tablename__ = "tool_calls"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("triage_runs.id", ondelete="CASCADE"), index=True)
+    group_key: Mapped[str] = mapped_column(String(32))
+    step: Mapped[int] = mapped_column(Integer)
+    tool: Mapped[str] = mapped_column(String(64))
+    input: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict | list | str | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(TS, default=utcnow)
+    run: Mapped[TriageRunRow] = relationship(back_populates="tool_calls")
