@@ -96,3 +96,17 @@ class ThreatIntelTag(Base):
     intel: Mapped[ThreatIntel] = relationship(back_populates="tags")
 
 
+class DispositionHistory(Base):
+    """How analysts closed past alerts. NULL host/user/domain means 'any'."""
+    __tablename__ = "disposition_history"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    rule: Mapped[str] = mapped_column(String(255), index=True)
+    host: Mapped[str | None] = mapped_column(String(255))
+    username: Mapped[str | None] = mapped_column(String(255))
+    domain: Mapped[str | None] = mapped_column(String(512))
+    disposition: Mapped[Disposition] = mapped_column(DispositionCol())
+    case_count: Mapped[int] = mapped_column(Integer, default=1)
+    note: Mapped[str | None] = mapped_column(Text)
+    __table_args__ = (CheckConstraint("case_count >= 1", name="case_count_positive"),)
+
+
