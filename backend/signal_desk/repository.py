@@ -108,3 +108,66 @@ def save_run(run: TriageRun, model: str | None = None) -> None:
         s.add(row)
 
 
+def _load_run(s: Session, run_id: str) -> TriageRunRow:
+    row = s.scalar(
+        select(TriageRunRow).where(TriageRunRow.id == run_id).options(
+            selectinload(TriageRunRow.groups).selectinload(AlertGroupRow.members)
+            .selectinload(GroupMember.alert).selectinload(AlertRow.indicators),
+            selectinload(TriageRunRow.groups).selectinload(AlertGroupRow.decision)
+            .selectinload(DecisionRow.items),
+            selectinload(TriageRunRow.groups).selectinload(AlertGroupRow.decision)
+            .selectinload(DecisionRow.reviews),
+            selectinload(TriageRunRow.tool_calls),
+        ))
+    if row is None:
+        raise NotFound("run not found")
+    return row
+
+
+def _review_model(r: ReviewRow | None) -> Review | None:
+    if r is None:
+        return None
+    return Review(action=r.action, analyst=r.analyst, disposition=r.disposition, severity=r.severity,
+                  note=r.note, reviewed_at=_iso(r.reviewed_at))
+
+
+def _decision_model(g: AlertGroupRow) -> ReviewedDecision:
+    d = g.decision
+    items: dict[str, list[str]] = {f: [] for f in ITEM_KINDS}
+    by_kind = {v: k for k, v in ITEM_KINDS.items()}
+    for it in sorted(d.items, key=lambda i: (i.kind, i.position)):
+        items[by_kind[it.kind]].append(it.text)
+    primary = [m.alert_id for m in g.members if not m.is_duplicate]
+    dupes = [m.alert_id for m in g.members if m.is_duplicate]
+    return ReviewedDecision(
+        group_id=g.group_key, alert_ids=primary + dupes, severity=d.severity, disposition=d.disposition,
+        confidence=d.confidence, summary=d.summary, needs_human_review=d.needs_human_review,
+        triaged_by=d.triaged_by, review=_review_model(d.reviews[-1] if d.reviews else None), **items,
+    )
+
+
+def get_run(run_id: str) -> TriageRun:
+    with session_scope() as s:
+        row = _load_run(s, run_id)
+        groups = sorted(row.groups, key=lambda g: g.decision.queue_position)
+        alerts: dict[str, Alert] = {}
+        group_models = []
+        for g in sorted(row.groups, key=lambda g: g.group_key):
+            members = [m for m in g.members if not m.is_duplicate]
+            for m in g.members:
+                alerts.setdefault(m.alert_id, _alert_to_model(m.alert))
+            group_models.append(AlertGroup(
+                group_id=g.group_key, reason=g.reason,
+                alert_ids=[m.alert_id for m in members],
+                duplicate_ids=[m.alert_id for m in g.members if m.is_duplicate],
+                alerts=[alerts[m.alert_id] for m in members]))
+        return TriageRun(
+            run_id=row.id, mode=row.mode, started_at=_iso(row.started_at),
+            alerts=sorted(alerts.values(), key=lambda a: a.timestamp),
+            groups=group_models,
+            decisions=[_decision_model(g) for g in groups],
+            trace=[{"group": t.group_key, "step": t.step, "tool": t.tool, "input": t.input, "result": t.result}
+                   for t in row.tool_calls],
+        )
+
+
