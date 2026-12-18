@@ -33,3 +33,13 @@ def test_offline_pipeline_dispositions():
     assert ds[0].needs_human_review                             # review items first
 
 
+def test_guardrail_blocks_closing_critical():
+    g = next(g for g in group_alerts(load_alerts()) if "ALR-1006" in g.alert_ids)
+    d = TriageDecision(group_id=g.group_id, alert_ids=g.alert_ids, severity=Severity.low,
+                       disposition=Disposition.false_positive, confidence=0.99,
+                       summary="x", rationale=["x"], evidence=["x"])
+    d = apply_guardrails(g, d)
+    assert d.disposition == Disposition.investigate
+    assert d.needs_human_review and len(d.guardrail_notes) == 2
+
+
