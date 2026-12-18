@@ -89,3 +89,14 @@ def health() -> dict:
             "auto_close_min_confidence": AUTO_CLOSE_MIN_CONFIDENCE}
 
 
+@app.get("/api/alerts", response_model=list[Alert])
+def alerts(limit: int = Query(500, ge=1, le=5000)) -> list[Alert]:
+    return repository.list_alerts(limit=limit)
+
+
+@app.post("/api/alerts", status_code=201)
+def ingest_alerts(alerts: list[Alert]) -> dict:
+    """Add or update alerts (upsert by id)."""
+    return {"upserted": repository.upsert_alerts(alerts)}
+
+
