@@ -1,0 +1,51 @@
+"""REST API for the Signal Desk React app.
+
+Dev:  uvicorn signal_desk.api:app --reload --port 8000   (React dev server proxies /api here)
+Prod: build the frontend (npm run build); this app then serves it at /
+Needs a migrated database first: python -m signal_desk.db init
+"""
+from __future__ import annotations
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from . import db, repository
+from .agent import DEFAULT_MODEL
+from .guardrails import AUTO_CLOSE_MIN_CONFIDENCE
+from .models import Alert, Disposition, ReviewedDecision, Severity, TriageRun
+from .pipeline import llm_available, run_triage
+
+log = logging.getLogger("signal_desk.api")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        if not db.is_ready():
+            log.error("Database is not migrated. Run: python -m signal_desk.db init")
+    except SQLAlchemyError as e:
+        log.error("Can't connect to the database: %s", e)
+    yield
+    db.get_engine().dispose()
+
+
+app = FastAPI(title="Signal Desk Triage API", version="0.3.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("SIGNAL_DESK_CORS", "http://localhost:5173").split(","),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
