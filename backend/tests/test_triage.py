@@ -43,3 +43,32 @@ def test_guardrail_blocks_closing_critical():
     assert d.needs_human_review and len(d.guardrail_notes) == 2
 
 
+class FakeClient:
+    """Plays back a scripted Claude conversation: one tool call, then submit."""
+    def __init__(self):
+        self.calls = 0
+        self.messages = self
+
+    def create(self, **kw):
+        self.calls += 1
+        if self.calls == 1:
+            return NS(content=[NS(type="tool_use", id="t1", name="check_reputation",
+                                  input={"indicator": "cdn-update-sync.top"})])
+        # Confirm the tool result came back to the model.
+        assert "malicious" in kw["messages"][-1]["content"][0]["content"]
+        return NS(content=[NS(type="tool_use", id="t2", name="submit_triage", input={
+            "severity": "high", "disposition": "escalate", "confidence": 0.93,
+            "summary": "Macro-launched PowerShell beaconing to known C2.",
+            "rationale": ["Word spawned encoded PowerShell", "Domain is known C2"],
+            "evidence": ["check_reputation: cdn-update-sync.top -> malicious 92"],
+            "recommended_actions": ["Isolate FIN-LT-042"]})])
+
+
+def test_agent_loop_with_fake_client():
+    g = next(g for g in group_alerts(load_alerts()) if "ALR-1001" in g.alert_ids)
+    agent = TriageAgent(client=FakeClient())
+    d = agent.triage(g)
+    assert d.disposition == Disposition.escalate and d.needs_human_review
+    assert [t["tool"] for t in agent.trace] == ["check_reputation", "submit_triage"]
+
+
