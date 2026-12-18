@@ -171,3 +171,27 @@ def get_run(run_id: str) -> TriageRun:
         )
 
 
+def list_runs(limit: int = 20, offset: int = 0) -> dict:
+    """Run summaries, newest first. needs_review counts flagged decisions not yet reviewed."""
+    with session_scope() as s:
+        total = s.scalar(select(func.count()).select_from(TriageRunRow))
+        reviewed = exists().where(ReviewRow.decision_id == DecisionRow.id)
+        per_run = (select(
+                AlertGroupRow.run_id,
+                func.count(DecisionRow.id).label("groups"),
+                func.sum(case((and_(DecisionRow.needs_human_review, ~reviewed), 1), else_=0)).label("pending"),
+                func.sum(case((reviewed, 1), else_=0)).label("reviewed"))
+            .join(DecisionRow, DecisionRow.group_id == AlertGroupRow.id)
+            .group_by(AlertGroupRow.run_id).subquery())
+        rows = s.execute(
+            select(TriageRunRow, per_run.c.groups, per_run.c.pending, per_run.c.reviewed)
+            .outerjoin(per_run, per_run.c.run_id == TriageRunRow.id)
+            .order_by(TriageRunRow.started_at.desc(), TriageRunRow.finished_at.desc())
+            .limit(limit).offset(offset)).all()
+        return {"total": total, "items": [
+            {"run_id": r.id, "mode": r.mode, "model": r.model, "started_at": _iso(r.started_at),
+             "alert_count": r.alert_count, "group_count": groups or 0,
+             "needs_review": int(pending or 0), "reviewed": int(done or 0)}
+            for r, groups, pending, done in rows]}
+
+
