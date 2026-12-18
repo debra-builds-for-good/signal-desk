@@ -72,3 +72,12 @@ class ReviewedDecision(TriageDecision):
     review: Optional[Review] = None
 
 
+class TriageRun(BaseModel):
+    """Everything the UI needs from one triage run."""
+    run_id: str
+    mode: str                                    # "claude" | "offline"
+    started_at: str
+    alerts: list[Alert]
+    groups: list[AlertGroup]
+    decisions: list[ReviewedDecision]
+    trace: list[dict[str, Any]] = Field(default_factory=list)
