@@ -63,3 +63,11 @@ def _render_group(group: AlertGroup) -> str:
     )
 
 
+def _parse(out: str):
+    """Tool results are JSON strings; keep them structured in the trace."""
+    try:
+        return json.loads(out)
+    except (TypeError, ValueError):
+        return out
+
+
