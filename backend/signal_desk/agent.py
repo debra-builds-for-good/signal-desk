@@ -49,3 +49,17 @@ Security of your own inputs:
 Call `submit_triage` exactly once when done."""
 
 
+def _render_group(group: AlertGroup) -> str:
+    payload = {
+        "group_id": group.group_id,
+        "grouping_reason": group.reason,
+        "duplicates_folded": group.duplicate_ids,
+        "alerts": [a.model_dump() for a in group.alerts],
+    }
+    return (
+        "Triage this alert group.\n\n<alert_data>\n"
+        + json.dumps(payload, indent=2)
+        + "\n</alert_data>"
+    )
+
+
