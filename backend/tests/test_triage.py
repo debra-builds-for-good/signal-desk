@@ -24,3 +24,12 @@ def test_grouping_dedupes_and_links():
     assert len(groups) == 5                          # 7 alerts -> 5 groups
 
 
+def test_offline_pipeline_dispositions():
+    ds = triage_alerts(load_alerts(), use_llm=False)
+    assert _by_alert(ds, "ALR-1001").disposition == Disposition.escalate
+    assert _by_alert(ds, "ALR-1006").severity == Severity.critical
+    assert _by_alert(ds, "ALR-1005").disposition == Disposition.benign_true_positive
+    assert not _by_alert(ds, "ALR-1005").needs_human_review   # safe auto-close
+    assert ds[0].needs_human_review                             # review items first
+
+
