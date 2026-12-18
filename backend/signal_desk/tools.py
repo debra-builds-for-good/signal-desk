@@ -73,3 +73,21 @@ TOOLS: list[dict[str, Any]] = [
     },
 ]
 
+HANDLERS: dict[str, Callable[..., Any]] = {
+    "lookup_asset": lambda host: store.get_asset(host) or {"error": f"no asset record for {host}"},
+    "lookup_user": lambda user: store.get_user(user) or {"error": f"no user record for {user}"},
+    "check_reputation": lambda indicator: store.get_reputation(indicator),
+    "get_disposition_history": lambda rule, host=None, user=None, domain=None: (
+        store.get_history(rule, host, user, domain) or {"result": "no prior dispositions"}
+    ),
+}
+
+
+def run_tool(name: str, args: dict[str, Any]) -> str:
+    handler = HANDLERS.get(name)
+    if handler is None:
+        return json.dumps({"error": f"unknown tool {name}"})
+    try:
+        return json.dumps(handler(**args))
+    except TypeError as e:
+        return json.dumps({"error": f"bad arguments: {e}"})
