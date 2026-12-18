@@ -59,3 +59,17 @@ def get_reputation(indicator: str) -> dict:
         return out
 
 
+def get_history(rule: str, host: str | None = None, user: str | None = None,
+                domain: str | None = None) -> list[dict]:
+    """Past dispositions for a rule. A NULL host/user/domain on a row means it applies to any."""
+    q = select(DispositionHistory).where(DispositionHistory.rule == rule)
+    if host:
+        q = q.where(or_(DispositionHistory.host.is_(None), DispositionHistory.host == host))
+    if user:
+        q = q.where(or_(DispositionHistory.username.is_(None), DispositionHistory.username == user))
+    if domain:
+        q = q.where(or_(DispositionHistory.domain.is_(None), DispositionHistory.domain == domain))
+    with session_scope() as s:
+        return [_drop_none({"rule": h.rule, "host": h.host, "user": h.username, "domain": h.domain,
+                            "disposition": h.disposition.value, "count": h.case_count, "note": h.note})
+                for h in s.scalars(q.order_by(DispositionHistory.id))]
