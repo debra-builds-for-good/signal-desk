@@ -82,3 +82,29 @@ def list_alerts(ids: list[str] | None = None, limit: int = 500) -> list[Alert]:
         return [_alert_to_model(r) for r in rows]
 
 
+# ---------------------------------------------------------------- runs
+def save_run(run: TriageRun, model: str | None = None) -> None:
+    groups = {g.group_id: g for g in run.groups}
+    with session_scope() as s:
+        row = TriageRunRow(id=run.run_id, mode=run.mode, model=model, started_at=_parse_ts(run.started_at),
+                           finished_at=datetime.now(timezone.utc), alert_count=len(run.alerts))
+        for pos, d in enumerate(run.decisions):
+            g = groups[d.group_id]
+            grow = AlertGroupRow(group_key=g.group_id, reason=g.reason)
+            members = [(aid, False) for aid in g.alert_ids] + [(aid, True) for aid in g.duplicate_ids]
+            grow.members = [GroupMember(alert_id=aid, is_duplicate=dup, position=n)
+                            for n, (aid, dup) in enumerate(members)]
+            drow = DecisionRow(severity=d.severity, disposition=d.disposition, confidence=d.confidence,
+                               summary=d.summary, needs_human_review=d.needs_human_review,
+                               triaged_by=d.triaged_by, queue_position=pos)
+            drow.items = [DecisionItem(kind=kind, position=n, text=text)
+                          for field, kind in ITEM_KINDS.items()
+                          for n, text in enumerate(getattr(d, field))]
+            grow.decision = drow
+            row.groups.append(grow)
+        row.tool_calls = [ToolCallRow(group_key=t["group"], step=t.get("step", n), tool=t["tool"],
+                                      input=t.get("input") or {}, result=t.get("result"))
+                          for n, t in enumerate(run.trace)]
+        s.add(row)
+
+
