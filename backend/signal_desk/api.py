@@ -100,3 +100,18 @@ def ingest_alerts(alerts: list[Alert]) -> dict:
     return {"upserted": repository.upsert_alerts(alerts)}
 
 
+@app.post("/api/triage", response_model=TriageRun)
+def triage(req: TriageRequest) -> TriageRun:
+    if req.alerts:
+        repository.upsert_alerts(req.alerts)
+        ids = [a.id for a in req.alerts]
+    else:
+        ids = req.alert_ids
+    alerts = repository.list_alerts(ids=ids)
+    if not alerts:
+        raise HTTPException(422, "There are no alerts to triage. Add some with POST /api/alerts.")
+    run = run_triage(alerts, use_llm=False if req.offline else None)
+    repository.save_run(run, model=DEFAULT_MODEL if run.mode == "claude" else None)
+    return repository.get_run(run.run_id)
+
+
