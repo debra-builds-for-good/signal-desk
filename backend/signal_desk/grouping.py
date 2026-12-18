@@ -21,3 +21,7 @@ def _ts(a: Alert) -> datetime:
     return datetime.fromisoformat(a.timestamp.replace("Z", "+00:00"))
 
 
+def _fingerprint(a: Alert) -> str:
+    return json.dumps([a.rule, a.host, a.user, a.indicators], sort_keys=True)
+
+
