@@ -25,3 +25,15 @@ def _fingerprint(a: Alert) -> str:
     return json.dumps([a.rule, a.host, a.user, a.indicators], sort_keys=True)
 
 
+def _entities(a: Alert) -> set[str]:
+    ents = set()
+    if a.host:
+        ents.add(f"host:{a.host}")
+    if a.user and a.user not in {"SYSTEM"}:
+        ents.add(f"user:{a.user}")
+    for k, v in a.indicators.items():
+        if k in LINK_KEYS and isinstance(v, str):
+            ents.add(f"{k}:{v}")
+    return ents
+
+
