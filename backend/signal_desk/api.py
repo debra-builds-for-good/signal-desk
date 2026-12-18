@@ -61,3 +61,17 @@ async def _db_error(_: Request, e: SQLAlchemyError):
         "detail": "The database is unavailable or not set up. Run: python -m signal_desk.db init"})
 
 
+class TriageRequest(BaseModel):
+    alert_ids: list[str] | None = None  # triage these stored alerts
+    alerts: list[Alert] | None = None   # or ingest and triage these
+    offline: bool = False               # force rules-based triage
+
+
+class ReviewRequest(BaseModel):
+    action: str = Field(pattern="^(accept|override)$")
+    analyst: str = Field("analyst", min_length=1, max_length=255)
+    disposition: Disposition | None = None
+    severity: Severity | None = None
+    note: str = Field("", max_length=4000)
+
+
