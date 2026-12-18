@@ -49,3 +49,15 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(repository.NotFound)
+async def _not_found(_: Request, e: repository.NotFound):
+    return JSONResponse(status_code=404, content={"detail": str(e)})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def _db_error(_: Request, e: SQLAlchemyError):
+    log.exception("Database error")
+    return JSONResponse(status_code=503, content={
+        "detail": "The database is unavailable or not set up. Run: python -m signal_desk.db init"})
+
+
