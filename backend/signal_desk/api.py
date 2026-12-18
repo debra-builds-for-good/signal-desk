@@ -75,3 +75,17 @@ class ReviewRequest(BaseModel):
     note: str = Field("", max_length=4000)
 
 
+@app.get("/api/health")
+def health() -> dict:
+    try:
+        with db.get_engine().connect() as c:
+            c.execute(text("SELECT 1"))
+        db_status = "ready" if db.is_ready() else "not migrated"
+    except SQLAlchemyError:
+        db_status = "unreachable"
+    return {"ok": db_status == "ready", "database": db_status,
+            "database_backend": db.get_engine().dialect.name,
+            "llm_available": llm_available(), "model": DEFAULT_MODEL,
+            "auto_close_min_confidence": AUTO_CLOSE_MIN_CONFIDENCE}
+
+
