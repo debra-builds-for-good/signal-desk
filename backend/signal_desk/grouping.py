@@ -37,3 +37,58 @@ def _entities(a: Alert) -> set[str]:
     return ents
 
 
+def group_alerts(alerts: list[Alert]) -> list[AlertGroup]:
+    alerts = sorted(alerts, key=_ts)
+
+    # 1. Dedupe exact repeats within the window.
+    primaries: list[Alert] = []
+    dupes: dict[str, list[str]] = {}
+    seen: dict[str, Alert] = {}
+    for a in alerts:
+        fp = _fingerprint(a)
+        first = seen.get(fp)
+        if first and _ts(a) - _ts(first) <= WINDOW:
+            dupes.setdefault(first.id, []).append(a.id)
+            continue
+        seen[fp] = a
+        primaries.append(a)
+
+    # 2. Union-find over shared entities within the window.
+    parent = {a.id: a.id for a in primaries}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    links: dict[str, set[str]] = {}
+    for i, a in enumerate(primaries):
+        for b in primaries[i + 1:]:
+            shared = _entities(a) & _entities(b)
+            if shared and abs(_ts(b) - _ts(a)) <= WINDOW:
+                parent[find(b.id)] = find(a.id)
+                links.setdefault(find(a.id), set()).update(shared)
+
+    clusters: dict[str, list[Alert]] = {}
+    for a in primaries:
+        clusters.setdefault(find(a.id), []).append(a)
+
+    groups = []
+    for n, (root, members) in enumerate(clusters.items(), start=1):
+        dup_ids = [d for m in members for d in dupes.get(m.id, [])]
+        shared = sorted(links.get(root, set()))
+        if len(members) > 1:
+            reason = f"Linked by shared entities: {', '.join(shared)}"
+        else:
+            reason = "Single alert"
+        if dup_ids:
+            reason += f"; folded {len(dup_ids)} duplicate(s)"
+        groups.append(AlertGroup(
+            group_id=f"GRP-{n:03d}",
+            alert_ids=[m.id for m in members],
+            duplicate_ids=dup_ids,
+            reason=reason,
+            alerts=members,
+        ))
+    return groups
