@@ -71,3 +71,18 @@ def _parse(out: str):
         return out
 
 
+def _fallback_decision(group: AlertGroup, why: str) -> TriageDecision:
+    return TriageDecision(
+        group_id=group.group_id,
+        alert_ids=group.alert_ids + group.duplicate_ids,
+        severity=max((a.vendor_severity for a in group.alerts),
+                     key=lambda s: list(Severity).index(s)),
+        disposition=Disposition.investigate,
+        confidence=0.0,
+        summary=f"Agent did not complete triage ({why}); routed to analyst.",
+        rationale=[why],
+        evidence=[],
+        triaged_by="agent:incomplete",
+    )
+
+
