@@ -58,3 +58,17 @@ class TriageDecision(BaseModel):
     triaged_by: str = "agent"
 
 
+class Review(BaseModel):
+    """An analyst's accept/override of an agent decision (the feedback loop)."""
+    action: str                                  # "accept" | "override"
+    analyst: str = "analyst"
+    disposition: Optional[Disposition] = None    # final values after review
+    severity: Optional[Severity] = None
+    note: str = ""
+    reviewed_at: str = ""
+
+
+class ReviewedDecision(TriageDecision):
+    review: Optional[Review] = None
+
+
