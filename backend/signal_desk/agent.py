@@ -86,3 +86,63 @@ def _fallback_decision(group: AlertGroup, why: str) -> TriageDecision:
     )
 
 
+class TriageAgent:
+    def __init__(self, client: Any | None = None, model: str = DEFAULT_MODEL,
+                 max_steps: int = MAX_STEPS, verbose: bool = False):
+        if client is None:
+            import anthropic
+            client = anthropic.Anthropic()
+        self.client = client
+        self.model = model
+        self.max_steps = max_steps
+        self.verbose = verbose
+        self.trace: list[dict] = []  # tool calls, for the audit log
+
+    def _log(self, msg: str) -> None:
+        if self.verbose:
+            print(msg)
+
+    def triage(self, group: AlertGroup) -> TriageDecision:
+        messages: list[dict] = [{"role": "user", "content": _render_group(group)}]
+
+        for step in range(self.max_steps):
+            resp = self.client.messages.create(
+                model=self.model,
+                max_tokens=2048,
+                system=SYSTEM_PROMPT,
+                tools=TOOLS,
+                messages=messages,
+            )
+            messages.append({"role": "assistant", "content": resp.content})
+
+            tool_uses = [b for b in resp.content if getattr(b, "type", None) == "tool_use"]
+            if not tool_uses:
+                # Model answered in prose instead of submitting; nudge once more.
+                messages.append({"role": "user", "content": "Please finish by calling submit_triage."})
+                continue
+
+            results = []
+            for tu in tool_uses:
+                self.trace.append({"group": group.group_id, "step": step, "tool": tu.name, "input": tu.input})
+                self._log(f"  [{group.group_id}] {tu.name}({json.dumps(tu.input)})")
+
+                if tu.name == "submit_triage":
+                    try:
+                        decision = TriageDecision(
+                            group_id=group.group_id,
+                            alert_ids=group.alert_ids + group.duplicate_ids,
+                            triaged_by=f"agent:{self.model}",
+                            **tu.input,
+                        )
+                    except Exception as e:  # schema violation -> let the model fix it
+                        results.append({"type": "tool_result", "tool_use_id": tu.id,
+                                        "is_error": True, "content": f"Invalid decision: {e}"})
+                        continue
+                    return apply_guardrails(group, decision)
+
+                out = run_tool(tu.name, tu.input)
+                self.trace[-1]["result"] = _parse(out)
+                results.append({"type": "tool_result", "tool_use_id": tu.id, "content": out})
+            messages.append({"role": "user", "content": results})
+
+        return apply_guardrails(group, _fallback_decision(group, f"step budget of {self.max_steps} exhausted"))
