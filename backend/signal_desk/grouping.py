@@ -1,0 +1,23 @@
+"""Deterministic dedupe + grouping, run before the LLM.
+
+Doing this in code (not in the model) keeps it cheap, repeatable and auditable:
+- Exact duplicates (same rule + host + user + indicators) are folded into one.
+- Remaining alerts are clustered when they share an entity (host, user, or
+  an indicator value) within a time window.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta
+
+from .models import Alert, AlertGroup
+
+WINDOW = timedelta(minutes=30)
+# Indicator keys worth linking on (avoid generic values like process names).
+LINK_KEYS = {"domain", "ip", "hash", "sender"}
+
+
+def _ts(a: Alert) -> datetime:
+    return datetime.fromisoformat(a.timestamp.replace("Z", "+00:00"))
+
+
