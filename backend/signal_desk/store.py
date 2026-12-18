@@ -47,3 +47,15 @@ def get_user(user: str) -> dict | None:
                            "location": u.location, "notes": u.notes})
 
 
+def get_reputation(indicator: str) -> dict:
+    with session_scope() as s:
+        t = s.scalar(select(ThreatIntel).where(ThreatIntel.indicator == indicator)
+                     .options(selectinload(ThreatIntel.tags)))
+        if t is None:
+            return {"verdict": "unknown", "score": None, "tags": []}
+        out = {"verdict": t.verdict, "score": t.score, "tags": [x.tag for x in t.tags]}
+        if t.first_seen:
+            out["first_seen"] = t.first_seen.isoformat()
+        return out
+
+
