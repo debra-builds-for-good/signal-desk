@@ -81,3 +81,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .summary-lead .needs { color: var(--critical); }
 .summary-meta { margin: 0; color: var(--slate); font-size: var(--t-sm); }
 
+/* panes */
+.panes {
+  flex: 1; display: grid; gap: 12px; padding: 12px;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.1fr) minmax(380px, 1.6fr);
+  align-items: start;
+}
+.pane { background: var(--pane); border-radius: 6px; padding: 16px; min-width: 0; }
+.pane > h2 {
+  margin: 0 0 12px; font-size: var(--t-md); font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+.count {
+  font-size: var(--t-xs); font-weight: 600; color: var(--slate);
+  background: var(--paper); border-radius: 10px; padding: 1px 8px;
+}
+@media (max-width: 1100px) {
+  .panes { grid-template-columns: 1fr 1fr; }
+  .pane-detail { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .panes { grid-template-columns: 1fr; }
+  .pane-alerts { order: 3; }
+  .topbar, .summary { padding-left: 16px; padding-right: 16px; }
+}
+
