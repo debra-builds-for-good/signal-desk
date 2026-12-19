@@ -83,3 +83,18 @@ def test_api_offline_run():
     assert c.get(f"/api/runs/{run['run_id']}").status_code == 200
 
 
+def test_api_review_accept_and_override():
+    c = TestClient(app)
+    run = c.post("/api/triage", json={"offline": True}).json()
+    gid = run["decisions"][0]["group_id"]
+    base = f"/api/runs/{run['run_id']}/decisions/{gid}/review"
+
+    r = c.post(base, json={"action": "accept", "analyst": "sam"})
+    assert r.status_code == 200 and r.json()["review"]["action"] == "accept"
+
+    assert c.post(base, json={"action": "override"}).status_code == 422   # nothing changed
+    r = c.post(base, json={"action": "override", "disposition": "false_positive", "note": "test box"})
+    assert r.json()["review"]["disposition"] == "false_positive"
+    assert r.json()["disposition"] != "false_positive"                    # agent's call is kept
+    assert c.get("/api/feedback").json()[-1]["group_id"] == gid
+    assert c.post(f"/api/runs/nope/decisions/{gid}/review", json={"action": "accept"}).status_code == 404
