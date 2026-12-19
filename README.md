@@ -78,3 +78,38 @@ If port 8000 or 5173 is taken, set `API_PORT` or `UI_PORT` to another port.
 4. Type your name and **Accept** a decision, or **Override** it with a new disposition and a note. Overridden decisions appear under the **Reviewed** tab and at http://localhost:8000/api/feedback.
 5. Click an alert on the left to jump to its group. Press **j** and **k** to move through the queue.
 
+## Run it manually (two terminals)
+
+This is the same as `npm start`, but with the two servers started by hand.
+
+**1. Backend** (http://localhost:8000, API docs at http://localhost:8000/docs)
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m signal_desk.db init                        # create tables + load sample data (safe to repeat)
+export ANTHROPIC_API_KEY=sk-ant-...                 # optional. Without it, triage is rules-based
+uvicorn signal_desk.api:app --reload --port 8000
+```
+
+**2. Frontend** (http://localhost:5173)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The Vite dev server forwards `/api/*` requests to the backend, so you don't need any CORS setup in development.
+
+## Run it (single server)
+
+```bash
+cd frontend && npm run build          # writes frontend/dist
+cd ../backend && uvicorn signal_desk.api:app --port 8000
+```
+
+When `frontend/dist` exists, FastAPI serves the React app at `/` and the API under `/api`. Set `SIGNAL_DESK_FRONTEND`
+to serve a build from somewhere else.
+
