@@ -68,3 +68,14 @@ def test_reviews_are_append_only_and_latest_wins():
     assert fb["group_id"] == gid and fb["agent"]["severity"] != "medium"
 
 
+def test_ingest_then_triage_selected_alerts():
+    new = {"id": "ALR-9001", "source": "EDR", "rule": "Mimikatz Detected", "vendor_severity": "critical",
+           "timestamp": "2026-12-01T10:00:00Z", "host": "DC-01", "user": "SYSTEM",
+           "indicators": {"process": "mimikatz.exe"}, "description": "Credential dumping tool"}
+    assert client.post("/api/alerts", json=[new]).status_code == 201
+    run = client.post("/api/triage", json={"alert_ids": ["ALR-9001"], "offline": True}).json()
+    d = run["decisions"][0]
+    assert d["alert_ids"] == ["ALR-9001"] and d["needs_human_review"]
+    assert client.post("/api/triage", json={"alert_ids": ["NOPE"]}).status_code == 404
+
+
