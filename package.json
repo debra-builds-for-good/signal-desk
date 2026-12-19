@@ -1,0 +1,15 @@
+{
+  "name": "signal-desk",
+  "private": true,
+  "version": "0.3.0",
+  "description": "Signal Desk alert triage: React frontend + Python (FastAPI) backend",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "setup": "node scripts/start.mjs --setup-only",
+    "test": "node scripts/start.mjs --test",
+    "db:reset": "node scripts/start.mjs --reset-db --setup-only"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
