@@ -113,3 +113,19 @@ cd ../backend && uvicorn signal_desk.api:app --port 8000
 When `frontend/dist` exists, FastAPI serves the React app at `/` and the API under `/api`. Set `SIGNAL_DESK_FRONTEND`
 to serve a build from somewhere else.
 
+## API
+
+Interactive docs: http://localhost:8000/docs
+
+| Method | Path | What it does |
+|---|---|---|
+| GET  | `/api/health` | Status, database state and type, whether Claude is available, auto-close threshold |
+| GET  | `/api/alerts` | Stored alerts (`?limit=`) |
+| POST | `/api/alerts` | Add or update alerts (upsert by `id`) |
+| POST | `/api/triage` | Triage all stored alerts, or `{"alert_ids": [...]}`, or ingest-and-triage `{"alerts": [...]}`. `"offline": true` forces rules. Saves and returns the run |
+| GET  | `/api/runs` | Run history, newest first (`?limit=&offset=`), with counts to review and reviewed |
+| GET  | `/api/runs/latest` | The most recent run, or `null` |
+| GET  | `/api/runs/{run_id}` | One run: alerts, groups, decisions (with latest review) and tool trace |
+| POST | `/api/runs/{run_id}/decisions/{group_id}/review` | `{"action": "accept" \| "override", "analyst", "disposition", "severity", "note"}` |
+| GET  | `/api/feedback` | Analyst overrides next to the agent's original call, newest first |
+
