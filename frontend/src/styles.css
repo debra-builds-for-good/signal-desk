@@ -174,3 +174,32 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .detail-head h2 { margin: 8px 0 6px; font-size: var(--t-xl); font-weight: 700; line-height: 1.2; max-width: 34ch; }
 .detail-meta { margin: 0; color: var(--slate); font-size: var(--t-sm); max-width: 75ch; overflow-wrap: anywhere; }
 
+/* confidence meter: the one loud element */
+.meter { margin: 0; display: grid; gap: 8px; }
+.meter-track { position: relative; height: 14px; background: var(--paper); border-radius: 2px; }
+.meter-fill { height: 100%; background: var(--slate); border-radius: 2px; transition: width 0.5s ease-out; }
+.meter-fill.is-above { background: var(--ink); }
+.meter-line { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--cobalt); }
+.meter figcaption { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--slate); }
+.meter-value { font-size: 2rem; font-weight: 700; color: var(--ink); line-height: 1; }
+
+.block h3 { margin: 0 0 6px; font-size: var(--t-md); font-weight: 700; }
+.block ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; max-width: 75ch; }
+.block p { margin: 0; }
+.evidence { list-style: none; padding-left: 0 !important; }
+.evidence li { background: var(--paper); padding: 4px 8px; border-radius: 3px; overflow-wrap: anywhere; }
+.checks { list-style: none; padding-left: 0 !important; }
+.checks li::before { content: ""; display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--ink); border-radius: 2px; margin-right: 8px; }
+.guard { background: #fbf3e4; border-radius: 4px; padding: 10px 12px; }
+
+.disclose { background: none; border: 0; padding: 0; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.disclose::before { content: "▸"; transition: transform 0.15s; }
+.disclose[aria-expanded="true"]::before { transform: rotate(90deg); }
+.trace { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.trace li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.trace-tool { font-weight: 600; min-width: 13ch; }
+.trace code { overflow-wrap: anywhere; }
+.trace-res { margin-left: auto; font-size: var(--t-sm); color: var(--slate); }
+.trace-res.bad { color: var(--critical); font-weight: 600; }
+.trace-res.good { color: var(--low); font-weight: 600; }
+
