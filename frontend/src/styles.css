@@ -221,3 +221,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   * { transition: none !important; }
 }
 
+/* long IOCs (hashes, URLs) must wrap instead of widening the pane */
+.pane-detail { grid-template-columns: minmax(0, 1fr); }
+.block li, .trace code, .trace li > * { overflow-wrap: anywhere; min-width: 0; }
+
+.run-picker { display: flex; align-items: center; gap: 8px; color: var(--slate); font-size: var(--t-sm); flex-wrap: wrap; }
+.run-picker select { border: 1px solid var(--rule); border-radius: 4px; padding: 4px 6px; background: #fff; color: var(--ink); font-size: var(--t-sm); }
