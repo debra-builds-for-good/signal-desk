@@ -79,3 +79,12 @@ def test_ingest_then_triage_selected_alerts():
     assert client.post("/api/triage", json={"alert_ids": ["NOPE"]}).status_code == 404
 
 
+def test_api_errors():
+    assert client.get("/api/runs/does-not-exist").status_code == 404
+    run = client.post("/api/triage", json={"offline": True}).json()
+    bad = client.post(f"/api/runs/{run['run_id']}/decisions/GRP-999/review", json={"action": "accept"})
+    assert bad.status_code == 404
+    assert client.post(f"/api/runs/{run['run_id']}/decisions/GRP-001/review",
+                       json={"action": "delete"}).status_code == 422
+
+
