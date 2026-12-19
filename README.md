@@ -206,3 +206,15 @@ cd frontend && npm test        # 5 tests: confidence meter, queue item, review p
 | `VITE_API_BASE` | frontend | empty, so the app uses the same origin or the dev proxy |
 | `VITE_API_TARGET` | frontend dev | `http://localhost:8000` |
 
+## Guardrails
+
+The model proposes a decision and the code decides what needs a human:
+
+1. Nothing rated critical by the vendor, or touching a critical asset, can be auto-closed. It is forced to `investigate`.
+2. Lowering severity two or more levels below the vendor rating needs review.
+3. Closing an alert (false positive or benign) with confidence below 0.85 needs review.
+4. `escalate` and `investigate` always go to a person.
+5. A decision with no cited evidence needs review.
+
+The agent has no write or containment tools. It recommends actions and analysts take them.
+
