@@ -71,3 +71,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .banner { margin: 0; padding: 10px 24px; background: #fbe9ea; color: var(--critical); font-weight: 500; }
 
+/* summary */
+.summary {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  padding: 12px 24px; border-bottom: 1px solid var(--rule);
+}
+.summary-lead { margin: 0; font-size: var(--t-lg); }
+.summary-lead strong { font-weight: 700; }
+.summary-lead .needs { color: var(--critical); }
+.summary-meta { margin: 0; color: var(--slate); font-size: var(--t-sm); }
+
