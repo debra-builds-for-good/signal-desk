@@ -72,3 +72,14 @@ def test_agent_loop_with_fake_client():
     assert [t["tool"] for t in agent.trace] == ["check_reputation", "submit_triage"]
 
 
+def test_api_offline_run():
+    c = TestClient(app)
+    assert c.get("/api/health").json()["ok"]
+    assert len(c.get("/api/alerts").json()) == 7
+    run = c.post("/api/triage", json={"offline": True}).json()
+    assert run["mode"] == "offline"
+    assert len(run["decisions"]) == 5 and len(run["groups"]) == 5
+    assert any(t["tool"] == "check_reputation" for t in run["trace"])
+    assert c.get(f"/api/runs/{run['run_id']}").status_code == 200
+
+
