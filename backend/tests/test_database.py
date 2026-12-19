@@ -88,3 +88,16 @@ def test_api_errors():
                        json={"action": "delete"}).status_code == 422
 
 
+def test_constraints_are_enforced():
+    client.post("/api/triage", json={"offline": True})
+    with pytest.raises(IntegrityError):          # foreign key: member must reference a real alert
+        with db.session_scope() as s:
+            s.add(GroupMember(group_id=1, alert_id="NO-SUCH-ALERT"))
+    with pytest.raises(IntegrityError):          # check: confidence must be 0..1
+        with db.session_scope() as s:
+            d = s.scalars(select(DecisionRow).limit(1)).one()
+            d.confidence = 1.7
+    with pytest.raises(Exception):               # enum: severity must be a known value
+        with db.session_scope() as s:
+            a = s.get(AlertRow, "ALR-1001")
+            a.vendor_severity = "apocalyptic"
