@@ -38,3 +38,15 @@ def test_indicator_types_round_trip():
     assert isinstance(a.indicators["minutes_between"], int)
 
 
+def test_run_is_persisted_and_reloads_identically():
+    run = client.post("/api/triage", json={"offline": True}).json()
+    again = client.get(f"/api/runs/{run['run_id']}").json()
+    assert again == run
+    assert client.get("/api/runs/latest").json()["run_id"] == run["run_id"]
+    listing = client.get("/api/runs?limit=5").json()
+    top = listing["items"][0]
+    assert top["run_id"] == run["run_id"] and top["group_count"] == 5 and top["needs_review"] == 2
+    with db.session_scope() as s:
+        assert s.scalar(select(func.count()).select_from(ToolCallRow).where(ToolCallRow.run_id == run["run_id"])) == len(run["trace"])
+
+
