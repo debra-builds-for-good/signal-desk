@@ -195,3 +195,24 @@ def list_runs(limit: int = 20, offset: int = 0) -> dict:
             for r, groups, pending, done in rows]}
 
 
+# ---------------------------------------------------------------- reviews
+def add_review(run_id: str, group_key: str, action: str, analyst: str,
+               disposition: Disposition | None, severity: Severity | None, note: str) -> ReviewedDecision:
+    with session_scope() as s:
+        g = s.scalar(
+            select(AlertGroupRow).where(AlertGroupRow.run_id == run_id, AlertGroupRow.group_key == group_key)
+            .options(selectinload(AlertGroupRow.members),
+                     selectinload(AlertGroupRow.decision).selectinload(DecisionRow.items),
+                     selectinload(AlertGroupRow.decision).selectinload(DecisionRow.reviews)))
+        if g is None:
+            if s.get(TriageRunRow, run_id) is None:
+                raise NotFound("run not found")
+            raise NotFound("decision not found")
+        d = g.decision
+        d.reviews.append(ReviewRow(action=action, analyst=analyst,
+                                   disposition=disposition or d.disposition,
+                                   severity=severity or d.severity, note=note))
+        s.flush()
+        return _decision_model(g)
+
+
