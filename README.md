@@ -186,3 +186,11 @@ confidence (0 to 1) and threat-intel scores.
 | `python -m signal_desk.db reset` | Delete everything and start fresh (asks first) |
 | `alembic revision --autogenerate -m "..."` | After changing `orm.py`, create a migration. Review it, then `init` applies it |
 
+## Tests
+
+```bash
+cd backend && pytest -q        # 14 tests: grouping, guardrails, Claude loop (scripted fake), API, persistence, constraints
+TEST_DATABASE_URL=postgresql://user@localhost/signal_test pytest -q   # same suite on Postgres
+cd frontend && npm test        # 5 tests: confidence meter, queue item, review panel
+```
+
