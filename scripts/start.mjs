@@ -106,3 +106,68 @@ function openBrowser(url) {
   spawn(cmd, a, { stdio: "ignore", detached: true }).on("error", () => {}).unref();
 }
 
+// ---- Main -------------------------------------------------------------------
+async function main() {
+  const major = Number(process.versions.node.split(".")[0]);
+  if (major < 18) fail(`Node 18 or newer is needed (you have ${process.versions.node}).`);
+
+  setupBackend();
+  setupFrontend();
+
+  if (args.has("--test")) {
+    say("Backend tests");
+    run(VENV_PY, ["-m", "pytest", "-q"], { cwd: BACKEND });
+    say("Frontend tests");
+    run(NPM, ["test"], { cwd: FRONTEND });
+    return say("All tests passed.");
+  }
+
+  initDatabase();
+  if (args.has("--setup-only")) return say("Setup done. Run npm start.");
+
+  for (const [p, what] of [[API_PORT, "API_PORT"], [UI_PORT, "UI_PORT"]]) {
+    if (!(await portFree(p))) fail(`Port ${p} is already in use. Close whatever is using it, or set ${what} to another port.`);
+  }
+
+  const children = [];
+  const stopAll = () => { for (const c of children) if (!c.killed) { try { WIN ? spawnSync("taskkill", ["/pid", String(c.pid), "/T", "/F"]) : c.kill("SIGTERM"); } catch {} } };
+  process.on("SIGINT", () => { say("Stopping"); stopAll(); process.exit(0); });
+  process.on("SIGTERM", () => { stopAll(); process.exit(0); });
+
+  const prefix = (name, color) => (buf) =>
+    buf.toString().split(/\r?\n/).filter(Boolean).forEach((l) => console.log(`\x1b[${color}m${name}\x1b[0m ${l}`));
+
+  say(`Starting backend on http://localhost:${API_PORT}`);
+  const api = spawn(VENV_PY, ["-m", "uvicorn", "signal_desk.api:app", "--reload", "--port", String(API_PORT)], { cwd: BACKEND });
+  children.push(api);
+  api.stdout.on("data", prefix("api", "36"));
+  api.stderr.on("data", prefix("api", "36"));
+  api.on("exit", (code) => { if (code) { say(`Backend stopped (exit ${code})`); stopAll(); process.exit(code); } });
+
+  if (!(await waitFor(`http://127.0.0.1:${API_PORT}/api/health`))) {
+    stopAll();
+    fail("The backend didn't start within 30 seconds. See the api lines above.");
+  }
+
+  say(`Starting frontend on http://localhost:${UI_PORT}`);
+  // Run Vite's own script with Node directly (no npm wrapper) so stopping it is reliable.
+  const viteBin = join(FRONTEND, "node_modules", "vite", "bin", "vite.js");
+  const ui = spawn(process.execPath, [viteBin, "--port", String(UI_PORT), "--strictPort"], {
+    cwd: FRONTEND, env: { ...process.env, VITE_API_TARGET: `http://127.0.0.1:${API_PORT}` },
+  });
+  children.push(ui);
+  ui.stdout.on("data", prefix("web", "35"));
+  ui.stderr.on("data", prefix("web", "35"));
+  ui.on("exit", (code) => { if (code) { say(`Frontend stopped (exit ${code})`); stopAll(); process.exit(code); } });
+
+  const url = `http://localhost:${UI_PORT}`;
+  if (await waitFor(url)) {
+    console.log(`\n  \x1b[1mSignal Desk is running at ${url}\x1b[0m`);
+    console.log(`  API docs: http://localhost:${API_PORT}/docs`);
+    console.log(`  Claude: ${process.env.ANTHROPIC_API_KEY ? "on" : "off (set ANTHROPIC_API_KEY to use it)"}`);
+    console.log("  Press Ctrl+C to stop.\n");
+    if (!args.has("--no-open")) openBrowser(url);
+  }
+}
+
+main();
