@@ -194,3 +194,15 @@ TEST_DATABASE_URL=postgresql://user@localhost/signal_test pytest -q   # same sui
 cd frontend && npm test        # 5 tests: confidence meter, queue item, review panel
 ```
 
+## Configuration
+
+| Variable | Where | Default |
+|---|---|---|
+| `DATABASE_URL` | backend | SQLite file `backend/signal_desk.db`. Postgres: `postgresql://user:pass@host:5432/db` |
+| `ANTHROPIC_API_KEY` | backend | unset, which gives rules-based triage |
+| `SIGNAL_DESK_MODEL` | backend | `claude-sonnet-5-5` |
+| `SIGNAL_DESK_MAX_STEPS` | backend | `8` model turns per group |
+| `SIGNAL_DESK_CORS` | backend | `http://localhost:5173` (comma-separated origins) |
+| `VITE_API_BASE` | frontend | empty, so the app uses the same origin or the dev proxy |
+| `VITE_API_TARGET` | frontend dev | `http://localhost:8000` |
+
