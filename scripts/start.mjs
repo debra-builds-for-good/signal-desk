@@ -75,3 +75,11 @@ function initDatabase() {
     ...(args.has("--reset-db") ? ["--yes"] : [])], { cwd: BACKEND });
 }
 
+// ---- Frontend ---------------------------------------------------------------
+function setupFrontend() {
+  if (!existsSync(join(FRONTEND, "node_modules"))) {
+    say("Installing frontend packages (first run only)");
+    run(NPM, ["install", "--no-audit", "--no-fund"], { cwd: FRONTEND });
+  }
+}
+
