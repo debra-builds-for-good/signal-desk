@@ -218,3 +218,11 @@ The model proposes a decision and the code decides what needs a human:
 
 The agent has no write or containment tools. It recommends actions and analysts take them.
 
+## Plugging in real data
+
+The agent's lookups (`backend/signal_desk/store.py`) read the reference tables. You have two options:
+
+- **Sync the tables** from your CMDB, IdP, threat-intel platform and SOAR on a schedule (simplest, and keeps lookups fast and auditable).
+- **Call live APIs** by replacing a function in `store.py`. Keep the return shapes the same.
+
+Alerts come in through `POST /api/alerts` (or `{"alerts": [...]}` on `/api/triage`), for example from a SIEM webhook.
