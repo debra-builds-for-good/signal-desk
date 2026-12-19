@@ -115,3 +115,19 @@ def triage(req: TriageRequest) -> TriageRun:
     return repository.get_run(run.run_id)
 
 
+@app.get("/api/runs")
+def runs(limit: int = Query(20, ge=1, le=200), offset: int = Query(0, ge=0)) -> dict:
+    return repository.list_runs(limit=limit, offset=offset)
+
+
+@app.get("/api/runs/latest", response_model=TriageRun | None)
+def latest_run() -> TriageRun | None:
+    items = repository.list_runs(limit=1)["items"]
+    return repository.get_run(items[0]["run_id"]) if items else None
+
+
+@app.get("/api/runs/{run_id}", response_model=TriageRun)
+def get_run(run_id: str) -> TriageRun:
+    return repository.get_run(run_id)
+
+
