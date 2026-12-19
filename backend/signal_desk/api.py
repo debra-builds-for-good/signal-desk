@@ -141,3 +141,20 @@ def review(run_id: str, group_id: str, req: ReviewRequest) -> ReviewedDecision:
                                  req.note.strip())
 
 
+@app.get("/api/feedback")
+def feedback(limit: int = Query(100, ge=1, le=1000)) -> list[dict]:
+    return repository.list_feedback(limit)
+
+
+# Serve the built React app (frontend/dist) if it exists.
+DIST = Path(os.getenv("SIGNAL_DESK_FRONTEND", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
+if DIST.is_dir():
+    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> FileResponse:
+        if path.startswith("api/"):
+            raise HTTPException(404, "Not found")
+        f = (DIST / path).resolve()
+        inside = DIST.resolve() in f.parents
+        return FileResponse(f if path and inside and f.is_file() else DIST / "index.html")
