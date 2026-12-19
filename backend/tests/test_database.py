@@ -27,3 +27,9 @@ def test_seeded_reference_data_matches_lookups():
     assert store.get_history("Port Scan Detected", host="SEC-SCAN-01")[0]["count"] == 41
 
 
+def test_seed_is_idempotent():
+    before = (count(AlertRow), count(AlertIndicator), count(ThreatIntel), count(DispositionHistory))
+    seed()
+    assert (count(AlertRow), count(AlertIndicator), count(ThreatIntel), count(DispositionHistory)) == before
+
+
