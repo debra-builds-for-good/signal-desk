@@ -216,3 +216,17 @@ def add_review(run_id: str, group_key: str, action: str, analyst: str,
         return _decision_model(g)
 
 
+def list_feedback(limit: int = 100) -> list[dict]:
+    """Analyst overrides, newest first: the signal to feed back into history and evals."""
+    with session_scope() as s:
+        rows = s.execute(
+            select(ReviewRow, DecisionRow, AlertGroupRow)
+            .join(DecisionRow, ReviewRow.decision_id == DecisionRow.id)
+            .join(AlertGroupRow, DecisionRow.group_id == AlertGroupRow.id)
+            .where(ReviewRow.action == "override")
+            .order_by(ReviewRow.reviewed_at.desc(), ReviewRow.id.desc()).limit(limit)).all()
+        return [{"run_id": g.run_id, "group_id": g.group_key,
+                 "agent": {"disposition": d.disposition.value, "severity": d.severity.value,
+                           "confidence": d.confidence, "triaged_by": d.triaged_by},
+                 "analyst": _review_model(r).model_dump(mode="json")}
+                for r, d, g in rows]
