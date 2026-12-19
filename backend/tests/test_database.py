@@ -33,3 +33,8 @@ def test_seed_is_idempotent():
     assert (count(AlertRow), count(AlertIndicator), count(ThreatIntel), count(DispositionHistory)) == before
 
 
+def test_indicator_types_round_trip():
+    a = next(a for a in repository.list_alerts() if "minutes_between" in a.indicators)
+    assert isinstance(a.indicators["minutes_between"], int)
+
+
