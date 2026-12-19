@@ -162,3 +162,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .empty p { margin: 0 0 4px; max-width: 40ch; }
 .empty p:first-child { font-size: var(--t-lg); font-weight: 500; }
 
+/* detail */
+.pane-detail { display: grid; gap: 18px; }
+.detail-head { border-left: 6px solid var(--slate); padding-left: 14px; }
+.band-critical { border-left-color: var(--critical); }
+.band-high { border-left-color: var(--high); }
+.band-medium { border-left-color: var(--medium); }
+.band-low { border-left-color: var(--low); }
+.detail-tags { display: flex; align-items: center; gap: 10px; }
+.detail-disp { font-weight: 700; font-size: var(--t-lg); }
+.detail-head h2 { margin: 8px 0 6px; font-size: var(--t-xl); font-weight: 700; line-height: 1.2; max-width: 34ch; }
+.detail-meta { margin: 0; color: var(--slate); font-size: var(--t-sm); max-width: 75ch; overflow-wrap: anywhere; }
+
