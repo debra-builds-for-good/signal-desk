@@ -18,3 +18,12 @@ def count(model):
         return s.scalar(select(func.count()).select_from(model))
 
 
+def test_seeded_reference_data_matches_lookups():
+    assert store.get_asset("DC-01")["criticality"] == "critical"
+    assert store.get_user("m.chen")["title"] == "Regional Sales Director"
+    rep = store.get_reputation("cdn-update-sync.top")
+    assert rep["verdict"] == "malicious" and "c2" in rep["tags"] and rep["first_seen"] == "2026-11-14"
+    assert store.get_reputation("never-seen.example")["verdict"] == "unknown"
+    assert store.get_history("Port Scan Detected", host="SEC-SCAN-01")[0]["count"] == 41
+
+
