@@ -203,3 +203,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .trace-res.bad { color: var(--critical); font-weight: 600; }
 .trace-res.good { color: var(--low); font-weight: 600; }
 
+/* review */
+.review { border-top: 1px solid var(--rule); padding-top: 16px; display: grid; gap: 10px; }
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field { display: grid; gap: 4px; font-size: var(--t-sm); font-weight: 600; flex: 1; min-width: 160px; }
+.field input, .field select, .field textarea {
+  font-weight: 400; font-size: var(--t-md); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; background: #fff;
+}
+.field textarea { resize: vertical; }
+.review-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.review-actions .hint { font-size: var(--t-sm); color: var(--slate); }
+.field-error { color: var(--critical); margin: 0; font-weight: 500; }
+.review-done { background: var(--cobalt-tint); border-radius: 4px; padding: 10px 12px; }
+.review-done blockquote { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--cobalt); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
