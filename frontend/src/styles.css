@@ -1,0 +1,44 @@
+:root {
+  --paper: #e8ebee;
+  --pane: #ffffff;
+  --ink: #18222f;
+  --slate: #5a6573;
+  --rule: #d3d8de;
+  --cobalt: #2c4bc7;
+  --cobalt-tint: #e7ebfa;
+
+  --critical: #b3222b;
+  --high: #c8571e;
+  --medium: #a98200;
+  --low: #2f7553;
+  --info: #5a6573;
+
+  --sans: "Barlow", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* type scale, ratio ~1.2 */
+  --t-xs: 0.78rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.2rem;
+  --t-xl: 1.5rem;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.mono, code { font-family: var(--mono); font-size: 0.86em; }
+.muted { color: var(--slate); }
+.small { font-size: var(--t-xs); }
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
