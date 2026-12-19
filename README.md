@@ -44,3 +44,37 @@ signal-desk/
             └── SeverityTag.jsx
 ```
 
+## Run it locally: one command
+
+You need **Node 18+** (https://nodejs.org) and **Python 3.10+** (https://www.python.org/downloads/).
+Unzip the project, open a terminal in the `signal-desk` folder and run:
+
+```bash
+npm start
+```
+
+The first run takes a minute or two. It creates a Python environment in `backend/.venv`, installs the packages,
+and creates a SQLite database in `backend/signal_desk.db` with all the tables and the sample data.
+After that it starts the backend (port 8000) and the frontend (port 5173) and opens **http://localhost:5173** in your browser.
+Later runs start in a few seconds. Press **Ctrl+C** to stop both.
+
+| Command | What it does |
+|---|---|
+| `npm start` | Sets up anything missing, runs both servers, opens the browser |
+| `npm start -- --no-open` | Same, without opening a browser |
+| `npm run setup` | Installs everything without starting the servers |
+| `npm test` | Runs the backend and frontend tests |
+| `npm run db:reset` | Deletes all data (runs, reviews, ingested alerts) and re-seeds the sample data |
+
+To triage with Claude instead of the built-in rules, set your API key before `npm start`.
+On macOS/Linux, run `export ANTHROPIC_API_KEY=sk-ant-...`. On Windows PowerShell, run `$env:ANTHROPIC_API_KEY="sk-ant-..."`.
+If port 8000 or 5173 is taken, set `API_PORT` or `UI_PORT` to another port.
+
+### Things to try
+
+1. Click **Run triage**. The 7 alerts become 5 groups, and 2 of the groups need review.
+2. Click a group in the queue to see its reasoning, evidence and confidence against the auto-close line.
+3. Open **What the agent looked up** to see every lookup the agent made.
+4. Type your name and **Accept** a decision, or **Override** it with a new disposition and a note. Overridden decisions appear under the **Reviewed** tab and at http://localhost:8000/api/feedback.
+5. Click an alert on the left to jump to its group. Press **j** and **k** to move through the queue.
+
