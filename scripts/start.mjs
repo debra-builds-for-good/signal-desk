@@ -38,3 +38,40 @@ function run(cmd, cmdArgs, opts = {}) {
   if (r.status !== 0) fail(`Command failed: ${cmd} ${cmdArgs.join(" ")}`);
 }
 
+// ---- Python -----------------------------------------------------------------
+function findPython() {
+  const candidates = WIN ? [["py", ["-3"]], ["python", []], ["python3", []]] : [["python3", []], ["python", []]];
+  for (const [cmd, pre] of candidates) {
+    const r = spawnSync(cmd, [...pre, "-c", "import sys;print('%d.%d' % sys.version_info[:2])"], { encoding: "utf8", shell: WIN });
+    if (r.status === 0) {
+      const [maj, min] = r.stdout.trim().split(".").map(Number);
+      if (maj === 3 && min >= 10) return [cmd, pre];
+    }
+  }
+  return null;
+}
+
+function setupBackend() {
+  if (!existsSync(VENV_PY)) {
+    const py = findPython();
+    if (!py) fail("Python 3.10 or newer is needed. Install it from https://www.python.org/downloads/ and run npm start again.");
+    say("Creating Python environment in backend/.venv");
+    run(py[0], [...py[1], "-m", "venv", VENV]);
+  }
+  const req = readFileSync(join(BACKEND, "requirements.txt"));
+  const hash = createHash("sha1").update(req).digest("hex");
+  const stamp = join(VENV, ".signal-desk-installed");
+  if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== hash) {
+    say("Installing Python packages (first run only)");
+    run(VENV_PY, ["-m", "pip", "install", "--disable-pip-version-check", "-q", "-r", "requirements.txt"], { cwd: BACKEND });
+    writeFileSync(stamp, hash);
+  }
+}
+
+function initDatabase() {
+  const where = process.env.DATABASE_URL ? "DATABASE_URL" : "backend/signal_desk.db (SQLite)";
+  say(`Preparing database: ${where}`);
+  run(VENV_PY, ["-m", "signal_desk.db", args.has("--reset-db") ? "reset" : "init",
+    ...(args.has("--reset-db") ? ["--yes"] : [])], { cwd: BACKEND });
+}
+
