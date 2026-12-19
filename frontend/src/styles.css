@@ -106,3 +106,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .topbar, .summary { padding-left: 16px; padding-right: 16px; }
 }
 
+/* severity tags */
+.sev {
+  display: inline-block; font-weight: 700; color: #fff; border-radius: 3px; line-height: 1.3;
+  padding: 1px 7px; font-size: var(--t-xs);
+}
+.sev-lg { font-size: var(--t-sm); padding: 3px 10px; }
+.sev-critical { background: var(--critical); }
+.sev-high { background: var(--high); }
+.sev-medium { background: var(--medium); }
+.sev-low { background: var(--low); }
+.sev-info { background: var(--info); }
+
