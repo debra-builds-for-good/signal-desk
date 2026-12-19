@@ -131,3 +131,13 @@ def get_run(run_id: str) -> TriageRun:
     return repository.get_run(run_id)
 
 
+@app.post("/api/runs/{run_id}/decisions/{group_id}/review", response_model=ReviewedDecision)
+def review(run_id: str, group_id: str, req: ReviewRequest) -> ReviewedDecision:
+    if req.action == "override" and not (req.disposition or req.severity):
+        raise HTTPException(422, "An override needs a new disposition or severity.")
+    return repository.add_review(run_id, group_id, req.action, req.analyst.strip(),
+                                 req.disposition if req.action == "override" else None,
+                                 req.severity if req.action == "override" else None,
+                                 req.note.strip())
+
+
