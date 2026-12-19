@@ -83,3 +83,26 @@ function setupFrontend() {
   }
 }
 
+// ---- Helpers ----------------------------------------------------------------
+function portFree(port) {
+  return new Promise((resolve) => {
+    const s = net.createServer().once("error", () => resolve(false))
+      .once("listening", () => s.close(() => resolve(true))).listen(port, "127.0.0.1");
+  });
+}
+
+async function waitFor(url, ms = 30000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try { if ((await fetch(url)).ok) return true; } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return false;
+}
+
+function openBrowser(url) {
+  const [cmd, a] = WIN ? ["cmd", ["/c", "start", "", url]]
+    : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];
+  spawn(cmd, a, { stdio: "ignore", detached: true }).on("error", () => {}).unref();
+}
+
