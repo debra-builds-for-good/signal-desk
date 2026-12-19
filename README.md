@@ -129,3 +129,60 @@ Interactive docs: http://localhost:8000/docs
 | POST | `/api/runs/{run_id}/decisions/{group_id}/review` | `{"action": "accept" \| "override", "analyst", "disposition", "severity", "note"}` |
 | GET  | `/api/feedback` | Analyst overrides next to the agent's original call, newest first |
 
+## Database
+
+Everything is stored in relational tables: SQLite by default, Postgres in production. The same code and
+migrations run on both, and the test suite passes on SQLite and on Postgres 16.
+
+**Use Postgres** by setting `DATABASE_URL` before `npm start` (or before `python -m signal_desk.db init` / `uvicorn`):
+
+```bash
+docker compose up -d     # optional: local Postgres 16 from docker-compose.yml
+export DATABASE_URL=postgresql://signal:signal@localhost:5432/signal_desk
+npm start                # migrates the empty database and loads the sample data
+```
+
+The database must exist already (`createdb signal_desk`). The tables are created for you.
+
+**Schema** (14 tables, created by the migration in `backend/migrations/versions/`):
+
+```mermaid
+erDiagram
+    alerts ||--o{ alert_indicators : has
+    threat_intel ||--o{ threat_intel_tags : has
+    triage_runs ||--o{ alert_groups : contains
+    triage_runs ||--o{ tool_calls : logs
+    alert_groups ||--o{ group_members : has
+    alerts ||--o{ group_members : "is in"
+    alert_groups ||--|| triage_decisions : gets
+    triage_decisions ||--o{ decision_items : has
+    triage_decisions ||--o{ reviews : "reviewed by"
+```
+
+| Area | Table | Holds |
+|---|---|---|
+| Reference data | `assets` | Hosts: owner, department, criticality, OS, notes (CMDB) |
+| | `directory_users` | Users: title, privileged, location, notes (IdP/HR) |
+| | `threat_intel`, `threat_intel_tags` | Indicator verdicts, scores, first seen, tags |
+| | `disposition_history` | How analysts closed past alerts by rule (+ host/user/domain) |
+| Alerts | `alerts` | One row per alert: source, rule, vendor severity, time, host, user |
+| | `alert_indicators` | One row per indicator (domain, ip, hash, cmdline...), indexed by key and value for pivoting |
+| Triage | `triage_runs` | Each run: mode (claude/offline), model, start and finish times |
+| | `alert_groups`, `group_members` | Groups per run and the alerts in each (duplicates flagged) |
+| | `triage_decisions` | Severity, disposition, confidence, summary, review flag, queue position |
+| | `decision_items` | Ordered rationale, evidence, recommended actions and guardrail notes |
+| | `tool_calls` | Audit log: every lookup the agent made, with input and result |
+| | `reviews` | Append-only accept/override history. The latest review is the current one |
+
+Integrity is enforced by the database itself, with foreign keys and check constraints on severities, dispositions,
+confidence (0 to 1) and threat-intel scores.
+
+**Database commands** (run in `backend/`; they use `DATABASE_URL` if it's set):
+
+| Command | What it does |
+|---|---|
+| `python -m signal_desk.db init` | Apply migrations. Load sample data if the database is empty |
+| `python -m signal_desk.db seed` | Re-load the sample data (upsert, keeps your runs and reviews) |
+| `python -m signal_desk.db reset` | Delete everything and start fresh (asks first) |
+| `alembic revision --autogenerate -m "..."` | After changing `orm.py`, create a migration. Review it, then `init` applies it |
+
