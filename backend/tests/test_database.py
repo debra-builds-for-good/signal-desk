@@ -50,3 +50,21 @@ def test_run_is_persisted_and_reloads_identically():
         assert s.scalar(select(func.count()).select_from(ToolCallRow).where(ToolCallRow.run_id == run["run_id"])) == len(run["trace"])
 
 
+def test_reviews_are_append_only_and_latest_wins():
+    run = client.post("/api/triage", json={"offline": True}).json()
+    gid = run["decisions"][0]["group_id"]
+    url = f"/api/runs/{run['run_id']}/decisions/{gid}/review"
+    client.post(url, json={"action": "accept", "analyst": "sam"})
+    r = client.post(url, json={"action": "override", "analyst": "lee", "severity": "medium", "note": "scoped"}).json()
+    assert r["review"]["analyst"] == "lee" and r["review"]["severity"] == "medium"
+    assert client.get(f"/api/runs/{run['run_id']}").json()["decisions"][0]["review"]["analyst"] == "lee"
+    with db.session_scope() as s:
+        n = s.scalar(select(func.count()).select_from(ReviewRow).join(DecisionRow)
+                     .where(ReviewRow.decision_id == DecisionRow.id))
+    assert n >= 2
+    summary = next(r for r in client.get("/api/runs").json()["items"] if r["run_id"] == run["run_id"])
+    assert summary["needs_review"] == 1 and summary["reviewed"] == 1
+    fb = client.get("/api/feedback").json()[0]
+    assert fb["group_id"] == gid and fb["agent"]["severity"] != "medium"
+
+
